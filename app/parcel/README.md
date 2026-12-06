@@ -1,4 +1,4 @@
-﻿# Case Study 1 - Parcel Images -> Shipment Data
+﻿# Parcel Intelligence - Parcel Images -> Shipment Data
 
 Warehouse operators upload scanner frames in bulk (JPG/PNG or a ZIP). For **every image** the system produces one record (AWB/tracking number, weight, dimensions where present, scene/review metadata, and an **honest status flag**) and the whole batch downloads as one CSV. Images the system is not sure about are **flagged for review, never guessed**.
 
@@ -20,10 +20,10 @@ Open **http://localhost:8000/parcel**. Click **Run sample batch** (if sample ima
 - Scanner-overlay text is read primarily with **RapidOCR** (`rapidocr-onnxruntime`, models bundled in the Python package) using multiple passes/regions and merged results.
 - If RapidOCR is unavailable or does not recover all three overlay fields (AWB, weight, dimensions), the pipeline tries **Tesseract** overlay OCR as a fallback when the Tesseract binary is available.
 - Best-effort **physical-label OCR fallback** (`ocr.read_label`, overlay masked out) currently runs only when Tesseract is available and may recover missing fields or flag disagreements.
-- `ensure_ocr()` allows Case 1 to run with RapidOCR alone or with Tesseract; the upload UI blocks and shows install guidance only if neither a working RapidOCR engine nor a Tesseract binary is available. Installing Tesseract is still recommended for physical-label OCR fallback and is required for scanned/image-only Case 2 PDF OCR.
-- OCR/model loading is lazy; Case 1 is isolated from Case 2/3 at import/runtime boundaries as described in the root README.
+- `ensure_ocr()` allows the parcel module to run with RapidOCR alone or with Tesseract; the upload UI blocks and shows install guidance only if neither a working RapidOCR engine nor a Tesseract binary is available. Installing Tesseract is still recommended for physical-label OCR fallback and is required for scanned/image-only ECR PDF OCR in the compliance module.
+- OCR/model loading is lazy; the parcel module is isolated from the compliance and P&L modules at import/runtime boundaries as described in the root README.
 
-Speed/scale notes: OCR is CPU-bound (roughly seconds per frame depending on machine/image). Images in a batch are processed in parallel (`PROZO_PARCEL_THREADS`, default 2). Jobs run in the background; results are persisted per job.
+Speed/scale notes: OCR is CPU-bound (roughly seconds per frame depending on machine/image). Images in a batch are processed in parallel (`OPSDESK_PARCEL_THREADS`, default 2). Jobs run in the background; results are persisted per job.
 
 ## What the data looks like (design implications)
 Scanner/warehouse frames commonly include a machine-printed overlay block (AWB/barcode value, weight, dimensions, time) and the parcel below it. Overlay text is often more readable than the physical shipping label in low-resolution/oblique photos, so the pipeline treats the overlay as the primary source and uses the picture for scene checks plus best-effort label/barcode recovery when needed. Overlay layouts, units, colours, and camera styles vary (e.g. different key names/positions, cm/mm/kg/g or missing units, padded values, panel/white layouts, colour CCTV-like frames, and frames with no shipment data).
@@ -65,13 +65,13 @@ Notes: scene verdicts are only hard-applied as scene categories when confident/a
 ## Bad input and isolation
 - No files, empty files, unsupported extensions, non-image bytes renamed as images, corrupt ZIPs, ZIPs with no images, and upload/size limits are rejected or surfaced as clear errors by the core upload/job flow.
 - A bad image inside a batch becomes an `INVALID_IMAGE` row; the batch can continue and complete with recorded errors as applicable.
-- OCR engines are loaded lazily and Case 1 is isolated so other modules can remain available when OCR dependencies are missing or Case 1 fails to initialize.
+- OCR engines are loaded lazily and the parcel module is isolated so other modules can remain available when OCR dependencies are missing or the parcel module fails to initialize.
 
-## Results on the provided datasets (historical snapshots)
+## Results on real scanner datasets (historical snapshots)
 **Important:** results below are historical measurements from earlier runs and specific datasets/environments. Because OCR, scene detection, fusion, and review logic have changed, rerun batches with the current code and use the generated job CSV/UI as the source of truth for current behavior.
 
 ### Bundled parcel sample snapshot
-- Historical sample output: [outputs/sample_outputs/parcel_provided_dataset_results.csv](../../outputs/sample_outputs/parcel_provided_dataset_results.csv)
+- Historical sample output: [outputs/sample_outputs/parcel_full_dataset_results.csv](../../outputs/sample_outputs/parcel_full_dataset_results.csv)
 - Summary recorded previously for that run (`data/parcel_samples/`, 65 images): SUCCESS 39, PARTIAL_EXTRACTION 4, LABEL_UNREADABLE 6, NO_PARCEL 7, MULTIPLE_PARCELS 4, PARTIAL_PARCEL 3, LOW_CONFIDENCE 2; AWB 43/65, weight 52/65, dimensions 42/65, review queue 26/65.
 
 
@@ -102,7 +102,7 @@ app/parcel/
   service.py      batch job: parallel processing, persist, CSV export
   router.py       /parcel, /parcel/upload, /parcel/sample, job/CSV/download routes
   README.md       this file
-data/sample/case1/            bundled sample frames (if present; used by "Run sample batch")
+data/sample/parcel/           bundled sample frames (if present; used by "Run sample batch")
 data/parcel_samples/          bundled sample frames in some workspace states
 tests/test_parcel_pipeline.py
 tests/test_parcel_consistency.py

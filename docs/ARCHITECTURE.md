@@ -1,10 +1,10 @@
 # Application architecture
 
-This document describes the application as implemented in the repository. It covers the shared web/job platform and the processing flow for each of the three cases.
+This document describes the application as implemented in the repository. It covers the shared web/job platform and the processing flow for each of the three modules.
 
 ## 1. System overview
 
-The application is a single-process FastAPI service with three separately registered case modules. The browser UI is rendered with Jinja2 templates and plain JavaScript. Long-running case processing is dispatched to background worker threads and its state is persisted in SQLite; upload handlers still perform file checks and fail-fast validation before queuing.
+The application is a single-process FastAPI service with three separately registered modules. The browser UI is rendered with Jinja2 templates and plain JavaScript. Long-running processing is dispatched to background worker threads and its state is persisted in SQLite; upload handlers still perform file checks and fail-fast validation before queuing.
 
 ```text
 Browser
@@ -12,9 +12,9 @@ Browser
   v
 FastAPI (app/main.py)
   |-- shared pages and job APIs
-  |-- /parcel      -> Case 1 router -> parcel handler
-  |-- /compliance  -> Case 2 router -> compliance handler
-  `-- /pnl         -> Case 3 router -> P&L handler
+  |-- /parcel      -> parcel router -> parcel handler
+  |-- /compliance  -> compliance router -> compliance handler
+  `-- /pnl         -> P&L router -> P&L handler
                               ^
                               | queued jobs
 SQLite (jobs, events, results) <--> core.jobs worker threads
@@ -22,16 +22,16 @@ SQLite (jobs, events, results) <--> core.jobs worker threads
                               +--> uploaded inputs in data/uploads/
                               `--> reports and digests in outputs/
 
-Optional: Case 3 inbox watcher -> queues P&L jobs from a local folder
-Optional: Case 3 notifier -> SMTP e-mail and/or Slack webhook
-Optional: Case 3 insight rephrasing -> Gemini API
+Optional: P&L inbox watcher -> queues P&L jobs from a local folder
+Optional: P&L notifier -> SMTP e-mail and/or Slack webhook
+Optional: P&L insight rephrasing -> Gemini API
 ```
 
 ## 2. Application startup and module boundaries
 
 `app/main.py` creates the FastAPI application, mounts `app/web/static/`, and imports the parcel, compliance, and P&L routers independently. Each router provides a `CASE_TYPE` and a `handle(job, ctx)` function, which is registered with `core.jobs`. If a module import fails, that module is marked unavailable in the navigation and the other successfully imported modules remain available.
 
-At startup, the app initializes the SQLite schema and starts the configured worker threads. It also attempts to start the P&L inbox watcher; the watcher remains idle unless `PROZO_PNL_INBOX_DIR` is configured.
+At startup, the app initializes the SQLite schema and starts the configured worker threads. It also attempts to start the P&L inbox watcher; the watcher remains idle unless `OPSDESK_PNL_INBOX_DIR` is configured.
 
 The shared core is intentionally small:
 
@@ -39,15 +39,15 @@ The shared core is intentionally small:
 * `core.db` owns the SQLite schema and thread-safe database helpers.
 * `core.jobs` handles upload storage, job state, progress, retries, and worker execution.
 * `core.web` provides the Jinja2 template renderer and shared module/status metadata.
-* `core.tabular` reads CSV/TSV and Excel workbooks for Cases 2 and 3.
+* `core.tabular` reads CSV/TSV and Excel workbooks for the compliance and P&L modules.
 * `core.ocr_compat` imports `pytesseract` without requiring an otherwise unused pandas import.
 
 ## 3. Shared request and job lifecycle
 
-1. A user submits an upload or sample form to a case router. The router validates required files and supported extensions; the shared upload helper enforces the per-file size and upload-count limits and stores files under the configured data directory.
-2. Case-specific fast validation runs before queuing where practical. The router creates a `jobs` row with the case type, input path(s), options, and initial total, then redirects to that job's page. The HTTP request does not wait for the full analysis.
+1. A user submits an upload or sample form to a module router. The router validates required files and supported extensions; the shared upload helper enforces the per-file size and upload-count limits and stores files under the configured data directory.
+2. Module-specific fast validation runs before queuing where practical. The router creates a `jobs` row with the module type, input path(s), options, and initial total, then redirects to that job's page. The HTTP request does not wait for the full analysis.
 3. Worker threads repeatedly claim queued jobs from SQLite. The handler receives the job metadata and a `JobContext` that updates progress and writes events. Long jobs can therefore report page, image, or fulfilment-centre progress.
-4. The handler writes structured results to case-specific tables and generated files to the output directory. The job is marked `completed`, `completed_with_errors`, or `failed`.
+4. The handler writes structured results to module-specific tables and generated files to the output directory. The job is marked `completed`, `completed_with_errors`, or `failed`.
 5. The browser polls `/api/jobs/{id}` while a job is queued or processing. Parcel results can also refresh through the parcel rows endpoint. When work finishes, the page reloads to show the final result and download links.
 
 The job state flow is:
@@ -62,9 +62,9 @@ On startup, jobs left in `processing` are returned to `queued`. Users can retry 
 
 `UserInputError` is used for actionable input problems and its message is shown to the user. Unexpected handler exceptions fail only the current job, are recorded in its event log, and produce a generic failure message with retry available. Unexpected web-request exceptions are logged and rendered as an error page or JSON error.
 
-Shared routes include the home page, All jobs, `/api/health`, `/api/jobs/{id}`, `/api/jobs/{id}/events`, and job retry/delete actions. Case routes provide upload/sample, result, and download endpoints; Case 3 also provides digest preview/send and manager-note actions.
+Shared routes include the home page, All jobs, `/api/health`, `/api/jobs/{id}`, `/api/jobs/{id}/events`, and job retry/delete actions. Module routes provide upload/sample, result, and download endpoints; the P&L module also provides digest preview/send and manager-note actions.
 
-## 4. Case 1 - Parcel images to shipment data
+## 4. Parcel Intelligence - Parcel images to shipment data
 
 **Code:** `app/parcel/`
 
@@ -73,15 +73,15 @@ Shared routes include the home page, All jobs, `/api/health`, `/api/jobs/{id}`, 
 **Processing flow:**
 
 1. The router checks that Tesseract is usable, saves the upload, safely extracts supported images from ZIP files, and queues the batch.
-2. The service processes images concurrently using `PROZO_PARCEL_THREADS`. An unreadable or failed image becomes an `INVALID_IMAGE` result instead of stopping other images in the batch.
+2. The service processes images concurrently using `OPSDESK_PARCEL_THREADS`. An unreadable or failed image becomes an `INVALID_IMAGE` result instead of stopping other images in the batch.
 3. `pipeline.process_image` opens and validates the image, then calls the OCR module to read the scanner overlay. `fields.py` interprets supported overlay formats and normalizes AWB, weight, and dimensions.
 4. If overlay values are missing, OCR tries the physical label; OpenCV's barcode detector is also used as a fallback where possible. Different values are retained as review warnings rather than silently reconciled.
 5. `scene.py` uses OpenCV image heuristics (no trained model) to estimate parcel count and whether a parcel is cut off. Plausibility checks, OCR confidence, digit ambiguity, and batch-level AWB consistency determine whether a result needs review.
 6. Results are stored in `parcel_results` and written to `outputs/parcel_<job>.csv`. Statuses include `SUCCESS`, `PARTIAL_EXTRACTION`, `LOW_CONFIDENCE`, `LABEL_UNREADABLE`, scene flags, and `INVALID_IMAGE`. `LABEL_BLOCKED` is reserved but is not currently emitted by the pipeline.
 
-Tesseract is a separate OS executable as well as a Python package dependency. OCR is imported lazily so other case modules do not need it. Case 1's result is a heuristic extraction, not a guarantee of correct values; ambiguous values are flagged for human review.
+Tesseract is a separate OS executable as well as a Python package dependency. OCR is imported lazily so other modules do not need it. The parcel module's result is a heuristic extraction, not a guarantee of correct values; ambiguous values are flagged for human review.
 
-## 5. Case 2 - Wagesheet and PF/ESIC ECR reconciliation
+## 5. Compliance Check - Wagesheet and PF/ESIC ECR reconciliation
 
 **Code:** `app/compliance/`
 
@@ -97,7 +97,7 @@ Tesseract is a separate OS executable as well as a Python package dependency. OC
 
 The default amount tolerance is Rs 1. Text-based PDFs do not require Tesseract; scanned/image-only pages do. The reconciliation is deterministic and does not use an LLM.
 
-## 6. Case 3 - Fulfilment-centre P&L monitoring and digests
+## 6. FC P&L Monitor - Fulfilment-centre P&L monitoring and digests
 
 **Code:** `app/pnl/`
 
@@ -115,7 +115,7 @@ Manual upload and sample forms enable sending by default; the user can uncheck t
 
 ### Optional local P&L inbox watcher
 
-Set `PROZO_PNL_INBOX_DIR` to enable the watcher. It polls for stable `.csv`, `.tsv`, `.xlsx`, and `.xlsm` files, fingerprints their content, and queues a staged copy only when that path/content pair has not been seen before. `PROZO_PNL_INBOX_INTERVAL` controls polling (default 10 seconds; minimum 2), and `PROZO_PNL_DEFAULT_FC` supplies a fallback FC name. Inbox jobs explicitly disable automatic e-mail and Slack delivery; their digests can still be reviewed and sent manually later.
+Set `OPSDESK_PNL_INBOX_DIR` to enable the watcher. It polls for stable `.csv`, `.tsv`, `.xlsx`, and `.xlsm` files, fingerprints their content, and queues a staged copy only when that path/content pair has not been seen before. `OPSDESK_PNL_INBOX_INTERVAL` controls polling (default 10 seconds; minimum 2), and `OPSDESK_PNL_DEFAULT_FC` supplies a fallback FC name. Inbox jobs explicitly disable automatic e-mail and Slack delivery; their digests can still be reviewed and sent manually later.
 
 ## 7. Persistence and generated files
 
@@ -130,7 +130,7 @@ SQLite is the shared source of truth for job state and structured results. `core
 | `pnl_inbox_seen` | Inbox path/content fingerprints used to avoid repeat queuing |
 | `overrides`, `audit_logs` | Manager notes and audit events |
 
-Defaults are `data/prozo.db`, `data/uploads/`, and `outputs/`. `PROZO_DB`, `PROZO_DATA_DIR`, and `PROZO_OUTPUT_DIR` can relocate them. Job deletion removes its associated uploads, generated report files, digests, and job-scoped database rows. Manager/rule JSON configuration files under the data directory are not job outputs.
+Defaults are `data/opsdesk.db`, `data/uploads/`, and `outputs/`. `OPSDESK_DB`, `OPSDESK_DATA_DIR`, and `OPSDESK_OUTPUT_DIR` can relocate them. Job deletion removes its associated uploads, generated report files, digests, and job-scoped database rows. Manager/rule JSON configuration files under the data directory are not job outputs.
 
 ## 8. Configuration and external dependencies
 
@@ -138,18 +138,18 @@ Core operational settings are read from process environment variables:
 
 | Variable | Effect |
 |---|---|
-| `PROZO_DATA_DIR`, `PROZO_OUTPUT_DIR`, `PROZO_DB` | Data, output, and SQLite locations |
-| `PROZO_MAX_FILES`, `PROZO_MAX_UPLOAD_MB` | Upload-count and per-file size limits |
-| `PROZO_WORKERS`, `PROZO_PARCEL_THREADS` | Background worker count and Case 1 per-job image concurrency |
-| `PROZO_PNL_INBOX_DIR`, `PROZO_PNL_INBOX_INTERVAL`, `PROZO_PNL_DEFAULT_FC` | Optional Case 3 file watcher |
+| `OPSDESK_DATA_DIR`, `OPSDESK_OUTPUT_DIR`, `OPSDESK_DB` | Data, output, and SQLite locations |
+| `OPSDESK_MAX_FILES`, `OPSDESK_MAX_UPLOAD_MB` | Upload-count and per-file size limits |
+| `OPSDESK_WORKERS`, `OPSDESK_PARCEL_THREADS` | Background worker count and parcel per-job image concurrency |
+| `OPSDESK_PNL_INBOX_DIR`, `OPSDESK_PNL_INBOX_INTERVAL`, `OPSDESK_PNL_DEFAULT_FC` | Optional P&L file watcher |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_TLS` | Optional SMTP delivery |
 | `SLACK_WEBHOOK_URL` | Optional global Slack webhook |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional Case 3 insight rephrasing |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional P&L insight rephrasing |
 | `TESSERACT_CMD` | Optional explicit path to `tesseract.exe`/Tesseract executable |
 
 `.env.example` documents example settings, but the application does not load a `.env` file itself; the variables must be present in the process environment. Never commit real credentials or manager contact details.
 
-`requirements-core.txt` supports Cases 2 and 3 without OpenCV; `requirements.txt` includes the additional Case 1 packages. Tesseract itself must be installed separately on the operating system for Case 1 or scanned-PDF OCR in Case 2. SMTP, Slack, and Gemini require network access only when those optional integrations are enabled.
+`requirements-core.txt` supports the compliance and P&L modules without OpenCV; `requirements.txt` includes the additional parcel-module packages. Tesseract itself must be installed separately on the operating system for the parcel module's Tesseract fallback or scanned-PDF OCR in the compliance module. SMTP, Slack, and Gemini require network access only when those optional integrations are enabled.
 
 ## 9. UI, API, and security boundaries
 
@@ -159,10 +159,10 @@ The app has no user authentication or role-based authorization in the current im
 
 ## 10. Tests
 
-The pytest suite covers API pages and invalid inputs, Case 1 parsing/pipeline behavior, Case 2 matching and OCR fallback, Case 3 calculations and inbox watching, and a generated ECR scale case. Run all tests with:
+The pytest suite covers API pages and invalid inputs, parcel parsing/pipeline behavior, compliance matching and OCR fallback, P&L calculations and inbox watching, and a generated ECR scale case. Run all tests with:
 
 ```bash
 python -m pytest
 ```
 
-More detailed business assumptions and known accuracy limitations are documented in the README for each case.
+More detailed business assumptions and known accuracy limitations are documented in the README for each module.

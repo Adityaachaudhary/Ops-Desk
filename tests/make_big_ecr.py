@@ -1,4 +1,4 @@
-"""Synthetic scale + noise test for Case 2:  python -m tests.make_big_ecr [employees]
+"""Synthetic scale + noise test for the compliance module:  python -m tests.make_big_ecr [employees]
 Generates a wagesheet and PF / ESIC ECR PDFs (300+ pages at the default size) in the same text layout as the samples,
 with KNOWN injected problems, so the verifier can be scored against ground truth. Needs `pip install fpdf2` (test-only)."""
 import json

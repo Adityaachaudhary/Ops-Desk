@@ -1,4 +1,4 @@
-"""Anomaly rules from the brief + impact ranking + 7-day trend context ('memory of past days')."""
+"""Anomaly business rules + impact ranking + 7-day trend context ('memory of past days')."""
 from statistics import mean
 
 from .config import LABELS, LINE_ITEMS, Rules

@@ -3,5 +3,5 @@
   "FC Bhiwandi":  {"manager": "Rohit Patil",  "email": "rohit.patil@example.com", "slack_webhook": ""},
   "FC Bengaluru": {"manager": "Meera Nair",   "email": "meera.nair@example.com",  "slack_webhook": ""},
   "FC Kolkata":   {"manager": "Sourav Dutta", "email": "sourav.dutta@example.com","slack_webhook": ""},
-  "FC Sample (provided data)": {"manager": "Sample Manager", "email": "sample.manager@example.com", "slack_webhook": ""}
+  "FC Sample": {"manager": "Sample Manager", "email": "sample.manager@example.com", "slack_webhook": ""}
 }

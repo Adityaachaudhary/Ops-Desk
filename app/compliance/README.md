@@ -1,4 +1,4 @@
-# Case Study 2 - Wagesheet vs ECR Compliance Verification
+# Compliance Check - Wagesheet vs ECR Compliance Verification
 
 Confirms, employee by employee, that what the vendor deducted in the wagesheet was deposited with the authorities:
 **right person, right identifier, right amount** - separately for **PF** (UAN, EE share) and **ESIC** (IP Number, IP contribution).
@@ -54,7 +54,7 @@ Normalise: unidecode -> uppercase -> strip punctuation/digits/honorifics (MR, MR
 
 The bias is intentional: the cost of waving a wrong person through is higher than the cost of a reviewer glancing at a variant. Accepted variants are still annotated in the reason column (`name accepted as spelling variant`), so they are auditable. Thresholds are constants at the top of `matcher.py`; 15 parametrised cases are in `tests/test_matcher.py`.
 
-## Results on the provided sample (12 employees)
+## Results on the bundled sample (12 employees)
 | | Matched | Name mismatch | Amount mismatch | Missing |
 |---|---|---|---|---|
 | PF | 9 | 1 (Dinesh vs Devendra Prasad) | 1 (Vikram Thakur) | 1 (Sanjay Paswan) |
@@ -73,7 +73,7 @@ Missing file slot, wrong extension, empty file, renamed/corrupt PDF, password-pr
 * Only the sample ECR layouts were available. Rows are matched by shape and the EE share is taken relative to the right-hand end, which tolerates column additions, but a layout that wraps a member over two lines will be reported as *unparsed lines* (not silently dropped) and the checksums will warn.
 * PF "Name as per ECR" and "Name as per UAN Repository" print side by side with only a space between them; they are separated by finding the split where both halves are most similar. If that is ambiguous the row goes to **Manual review**.
 * A person appearing twice in the wagesheet with *different* UANs is not detected as a duplicate person.
-* No check that the wagesheet's own 12 % / 0.75 % arithmetic is correct against wages (only wagesheet vs ECR, as specified).
+* No check that the wagesheet's own 12 % / 0.75 % arithmetic is correct against wages (only wagesheet vs ECR, by design).
 * Verified on the 12-row sample plus synthetic data; no real 100s-of-pages ECR was available to test against.
 
 ## With more time

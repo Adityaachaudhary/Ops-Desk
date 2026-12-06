@@ -7,9 +7,9 @@ from .config import WEB_DIR
 templates = Jinja2Templates(directory=str(WEB_DIR / "templates"))
 
 MODULES: dict[str, dict] = {
-    "parcel": {"name": "Parcel Intelligence", "short": "Parcels", "path": "/parcel", "case": "Case 1", "enabled": True, "error": ""},
-    "compliance": {"name": "Compliance Check", "short": "Compliance", "path": "/compliance", "case": "Case 2", "enabled": True, "error": ""},
-    "pnl": {"name": "FC P&L Monitor", "short": "FC P&L", "path": "/pnl", "case": "Case 3", "enabled": True, "error": ""},
+    "parcel": {"name": "Parcel Intelligence", "short": "Parcels", "path": "/parcel", "case": "Image + OCR", "enabled": True, "error": ""},
+    "compliance": {"name": "Compliance Check", "short": "Compliance", "path": "/compliance", "case": "Document matching", "enabled": True, "error": ""},
+    "pnl": {"name": "FC P&L Monitor", "short": "FC P&L", "path": "/pnl", "case": "Analytics + alerts", "enabled": True, "error": ""},
 }
 
 STATUS_CLASS = {

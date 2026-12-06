@@ -42,7 +42,7 @@ def build_digest(day: dict, anomalies: list[dict], insight: str, manager: dict |
 <div style="font-size:18px;font-weight:bold">{col.upper()} &mdash; {escape(headline)}</div></div>
 <div style="padding:14px 18px;font-size:14px;color:#1c2b30">Hi {escape(greet)},{kpis}<p style="line-height:1.5">{escape(insight)}</p>
 {('<table cellpadding=6 style="border-collapse:collapse;width:100%;font-size:13px"><tr style="background:#eef2f3"><th align=left>Line item</th><th align=right>% of revenue</th><th align=left>Target</th><th align=left>Status</th></tr>' + rows + '</table>') if rows else ''}
-<p style="color:#6b7b80;font-size:12px;margin-top:14px">Generated automatically by Prozo Operations Intelligence. Figures are computed deterministically from the uploaded daily data.</p></div></div>"""
+<p style="color:#6b7b80;font-size:12px;margin-top:14px">Generated automatically by OpsDesk. Figures are computed deterministically from the uploaded daily data.</p></div></div>"""
     slack = f"{EMOJI[col]} *{day['fc']} - {day['day']}* - {headline}\n{insight}"
     return {"subject": subject, "text": body_text, "html": html, "slack": slack}
 

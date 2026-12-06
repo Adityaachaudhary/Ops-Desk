@@ -3,7 +3,7 @@
 __pycache__/
 *.pyc
 .env
-data/prozo.db*
+data/opsdesk.db*
 data/uploads/
 outputs/*
 !outputs/sample_outputs/

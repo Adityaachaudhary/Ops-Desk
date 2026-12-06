@@ -1,4 +1,4 @@
-"""Optional, local P&L inbox watcher. Disabled unless PROZO_PNL_INBOX_DIR is configured."""
+"""Optional, local P&L inbox watcher. Disabled unless OPSDESK_PNL_INBOX_DIR is configured."""
 import hashlib
 import logging
 import os
@@ -13,7 +13,7 @@ from ..core.config import UPLOAD_DIR
 from ..core.jobs import UserInputError
 from .loader import load_daily
 
-log = logging.getLogger("prozo.pnl.inbox")
+log = logging.getLogger("opsdesk.pnl.inbox")
 SUPPORTED = {".csv", ".tsv", ".xlsx", ".xlsm"}
 
 
@@ -110,18 +110,18 @@ def _watch(watcher: InboxWatcher, interval: int):
 def start_watcher():
     """Start the watcher only when the operator explicitly configures an inbox path."""
     global _thread
-    raw = os.getenv("PROZO_PNL_INBOX_DIR", "").strip()
+    raw = os.getenv("OPSDESK_PNL_INBOX_DIR", "").strip()
     if not raw:
-        log.info("P&L inbox watcher disabled; PROZO_PNL_INBOX_DIR is not set")
+        log.info("P&L inbox watcher disabled; OPSDESK_PNL_INBOX_DIR is not set")
         return False
     with _start_lock:
         if _thread and _thread.is_alive():
             return True
-        interval = int(os.getenv("PROZO_PNL_INBOX_INTERVAL", "10"))
+        interval = int(os.getenv("OPSDESK_PNL_INBOX_INTERVAL", "10"))
         if interval < 2:
-            raise ValueError("PROZO_PNL_INBOX_INTERVAL must be at least 2 seconds")
+            raise ValueError("OPSDESK_PNL_INBOX_INTERVAL must be at least 2 seconds")
         inbox = Path(raw).expanduser().resolve()
-        watcher = InboxWatcher(inbox, os.getenv("PROZO_PNL_DEFAULT_FC", "FC-1").strip() or "FC-1")
+        watcher = InboxWatcher(inbox, os.getenv("OPSDESK_PNL_DEFAULT_FC", "FC-1").strip() or "FC-1")
         _thread = threading.Thread(target=_watch, args=(watcher, interval), name="pnl-inbox-watcher", daemon=True)
         _thread.start()
     log.info("P&L inbox watcher started for %s (poll interval: %ss)", inbox, interval)

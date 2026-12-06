@@ -1,4 +1,4 @@
-"""Tesseract access for Case 1 ONLY. Imported lazily so the other modules never need it."""
+"""Tesseract access for the parcel module ONLY. Imported lazily so the other modules never need it."""
 import os
 import shutil
 import subprocess

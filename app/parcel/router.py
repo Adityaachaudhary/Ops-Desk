@@ -13,7 +13,7 @@ from .service import IMG_EXT, expand_zips, handle, list_images  # noqa: F401  (h
 
 CASE_TYPE = "parcel"
 router = APIRouter(prefix="/parcel")
-SAMPLE_DIR = BASE_DIR / "data" / "sample" / "case1"
+SAMPLE_DIR = BASE_DIR / "data" / "sample" / "parcel"
 STATUS_ORDER = ["SUCCESS", "PARTIAL_EXTRACTION", "LOW_CONFIDENCE", "LABEL_UNREADABLE", "NO_PARCEL", "MULTIPLE_PARCELS", "PARTIAL_PARCEL", "LABEL_BLOCKED", "INVALID_IMAGE"]
 STATUS_HELP = {
     "SUCCESS": "AWB, weight and dimensions read cleanly",

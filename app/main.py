@@ -1,8 +1,8 @@
-"""Operations Intelligence - one FastAPI app, three isolated modules.
+"""OpsDesk - Operations Intelligence: one FastAPI app, three isolated modules.
 
 Run:  uvicorn app.main:app --port 8000
-Isolation: each module is imported inside try/except and registered separately; Case 1 uses Tesseract,
-Case 2 uses it only for image-only PDF pages, and Case 3 never uses it. If a module fails to import it is shown as disabled."""
+Isolation: each module is imported inside try/except and registered separately; the parcel module uses OCR,
+the compliance module uses Tesseract only for image-only PDF pages, and the P&L module never uses it. If a module fails to import it is shown as disabled."""
 import importlib
 import logging
 
@@ -14,8 +14,8 @@ from .core import db, jobs
 from .core.config import WEB_DIR
 from .core.web import MODULES, render
 
-log = logging.getLogger("prozo")
-app = FastAPI(title="Prozo Operations Intelligence")
+log = logging.getLogger("opsdesk")
+app = FastAPI(title="OpsDesk - Operations Intelligence")
 app.mount("/static", StaticFiles(directory=str(WEB_DIR / "static")), name="static")
 
 for key in ("parcel", "compliance", "pnl"):

@@ -13,7 +13,7 @@
  <section class="card"><div class="card-h"><h2>Delivery channels</h2></div>
   <dl class="kv"><dt>E-mail (SMTP)</dt><dd>{{ m.pill('Green', 'configured') if smtp else m.pill('Grey', 'not configured') }}</dd>
    <dt>Slack webhook</dt><dd>{{ m.pill('Green', 'configured') if slack else m.pill('Grey', 'not configured') }}</dd></dl>
-  <p class="small muted">Set <span class="mono">SMTP_HOST / SMTP_USER / SMTP_PASSWORD</span> and/or <span class="mono">SLACK_WEBHOOK_URL</span> (see the Case 3 README). Manager addresses live in <span class="mono">data/fc_managers.json</span>. Without a channel the digest is rendered and saved, and clearly marked <i>dry run</i>.</p>
+  <p class="small muted">Set <span class="mono">SMTP_HOST / SMTP_USER / SMTP_PASSWORD</span> and/or <span class="mono">SLACK_WEBHOOK_URL</span> (see app/pnl/README.md). Manager addresses live in <span class="mono">data/fc_managers.json</span>. Without a channel the digest is rendered and saved, and clearly marked <i>dry run</i>.</p>
   <div class="card-h" style="margin-top:14px"><h2>Colour code</h2></div>
   <div class="legend"><span>{{ m.dot('Red') }} CM2 &lt; 12%</span><span>{{ m.dot('Yellow') }} 12–14.9% or 30–32.9%</span><span>{{ m.dot('Green') }} 15–30%</span><span>{{ m.dot('Blue') }} ≥ 33% (check costs)</span></div></section>
 </div>

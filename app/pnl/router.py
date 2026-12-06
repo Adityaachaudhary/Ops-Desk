@@ -19,14 +19,14 @@ from .service import handle  # noqa: F401
 
 CASE_TYPE = "pnl"
 router = APIRouter(prefix="/pnl")
-SAMPLE = BASE_DIR / "data" / "sample" / "case3" / "case3_extended_sample.csv"
+SAMPLE = BASE_DIR / "data" / "sample" / "pnl" / "pnl_extended_sample.csv"
 KEYS = [k for k, *_ in LINE_ITEMS]
 
 
 def _page(request, error=None):
     return render(request, "pnl.html", active="pnl", error=error, history=jobs.list_jobs(CASE_TYPE, 15), has_sample=SAMPLE.exists(),
                   smtp=bool(os.getenv("SMTP_HOST")), slack=bool(os.getenv("SLACK_WEBHOOK_URL")),
-                  inbox_dir=os.getenv("PROZO_PNL_INBOX_DIR", "").strip())
+                  inbox_dir=os.getenv("OPSDESK_PNL_INBOX_DIR", "").strip())
 
 
 @router.get("")

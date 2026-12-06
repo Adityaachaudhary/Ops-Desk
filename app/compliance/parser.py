@@ -1,4 +1,4 @@
-"""Document extraction for Case 2. PDFs are streamed page by page; image-only pages use local OCR.
+"""Document extraction for the compliance module. PDFs are streamed page by page; image-only pages use local OCR.
 Wagesheets use openpyxl/csv (no pandas)."""
 import re
 import os

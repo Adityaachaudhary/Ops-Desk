@@ -15,7 +15,7 @@ from .verifier import STATUSES
 
 CASE_TYPE = "compliance"
 router = APIRouter(prefix="/compliance")
-SAMPLE_DIR = BASE_DIR / "data" / "sample" / "case2"
+SAMPLE_DIR = BASE_DIR / "data" / "sample" / "compliance"
 
 
 def _page(request, error=None):

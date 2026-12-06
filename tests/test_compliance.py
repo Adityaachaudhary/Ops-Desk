@@ -4,7 +4,7 @@ from pathlib import Path
 from app.compliance.parser import parse_esic_ecr, parse_pf_ecr, parse_wagesheet, clean_id
 from app.compliance.verifier import verify
 
-S = Path(__file__).resolve().parents[1] / "data" / "sample" / "case2"
+S = Path(__file__).resolve().parents[1] / "data" / "sample" / "compliance"
 
 
 def _run():

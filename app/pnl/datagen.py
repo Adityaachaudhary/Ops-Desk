@@ -1,4 +1,4 @@
-"""Builds the extended sample: 4 synthetic FCs x 30 days with guaranteed scenarios + the first 30 days of the provided data.
+"""Builds the extended sample: 4 synthetic FCs x 30 days with guaranteed scenarios + the first 30 days of the bundled 100-day workbook.
 Deterministic (seeded). Run:  python -m app.pnl.datagen"""
 import random
 import csv
@@ -38,11 +38,11 @@ def generate(seed: int = 42) -> list[list]:
     return rows
 
 
-def with_provided(provided_xlsx: Path | None) -> list[list]:
+def with_base_workbook(base_xlsx: Path | None) -> list[list]:
     df = generate()
-    if provided_xlsx and Path(provided_xlsx).exists():
+    if base_xlsx and Path(base_xlsx).exists():
         from .loader import load_daily
-        recs, _ = load_daily(provided_xlsx, "FC Sample (provided data)")
+        recs, _ = load_daily(base_xlsx, "FC Sample")
         for i, r in enumerate(recs[:30]):
             df.append([(START + timedelta(days=i)).isoformat(), r["fc"], r["revenue"], r["manpower"], r["packaging"], r["power_fuel"],
                        r["fc_rent"], r["equipment"], r["overheads"]])
@@ -50,11 +50,11 @@ def with_provided(provided_xlsx: Path | None) -> list[list]:
 
 
 if __name__ == "__main__":
-    out = Path(__file__).resolve().parents[2] / "data" / "sample" / "case3"
+    out = Path(__file__).resolve().parents[2] / "data" / "sample" / "pnl"
     out.mkdir(parents=True, exist_ok=True)
-    src = out / "Case_Study_3.xlsx"
-    d = with_provided(src)
-    target = out / "case3_extended_sample.csv"
+    src = out / "fc_pnl_100_days.xlsx"
+    d = with_base_workbook(src)
+    target = out / "pnl_extended_sample.csv"
     with target.open("w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow(COLS)

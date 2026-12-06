@@ -38,7 +38,7 @@ def _map_header(h) -> str | None:
 
 
 def parse_ranges_sheet(path) -> dict | None:
-    """If the workbook has an 'Expense Line Item | Range (as % of Revenue)' table (like the brief's first tab), use it."""
+    """If the workbook has an 'Expense Line Item | Range (as % of Revenue)' table (like the sample workbook's first tab), use it."""
     try:
         sheets = read_sheets(path)
     except UserInputError:

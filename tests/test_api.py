@@ -8,8 +8,8 @@ import asyncio
 
 import pytest
 
-os.environ["PROZO_DATA_DIR"] = tempfile.mkdtemp()
-os.environ["PROZO_OUTPUT_DIR"] = tempfile.mkdtemp()
+os.environ["OPSDESK_DATA_DIR"] = tempfile.mkdtemp()
+os.environ["OPSDESK_OUTPUT_DIR"] = tempfile.mkdtemp()
 from fastapi.testclient import TestClient  # noqa: E402
 from starlette.requests import Request  # noqa: E402
 

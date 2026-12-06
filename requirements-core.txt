@@ -1,4 +1,4 @@
-# Cases 2 and 3 only (no OCR / OpenCV / Tesseract). Case 1 shows a friendly "OCR not installed" message.
+# Compliance + P&L modules only (no OCR / OpenCV / Tesseract). The parcel module shows a friendly "OCR not installed" message.
 fastapi>=0.110
 uvicorn>=0.27
 python-multipart>=0.0.9

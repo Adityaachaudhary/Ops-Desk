@@ -12,8 +12,8 @@ ROOT = Path(__file__).resolve().parent
 os.chdir(ROOT)
 sys.path.insert(0, str(ROOT))
 tmp = tempfile.mkdtemp()
-os.environ["PROZO_DATA_DIR"] = tmp
-os.environ["PROZO_OUTPUT_DIR"] = tmp + "/out"
+os.environ["OPSDESK_DATA_DIR"] = tmp
+os.environ["OPSDESK_OUTPUT_DIR"] = tmp + "/out"
 bad = 0
 
 

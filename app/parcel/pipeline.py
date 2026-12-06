@@ -1,4 +1,4 @@
-"""Case 1 per-image pipeline: validate -> OCR overlay -> parse fields -> scene check -> honest status.
+"""Parcel per-image pipeline: validate -> OCR overlay -> parse fields -> scene check -> honest status.
 
 Status taxonomy (see parcel/README.md):
   SUCCESS            AWB + weight + dimensions read, nothing suspicious
@@ -37,7 +37,7 @@ def _blank(name: str, status: str, note: str) -> dict:
 
 
 def process_image(path: Path) -> dict:
-    from . import ocr, scene  # lazy: OCR engines are needed for Case 1 only
+    from . import ocr, scene  # lazy: OCR engines are needed for the parcel module only
     name = Path(path).name
     try:
         with Image.open(path) as im:

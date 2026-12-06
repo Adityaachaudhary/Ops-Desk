@@ -1,11 +1,11 @@
-"""Business rules for Case 3 - every number from the brief lives here, nothing is buried in logic."""
+"""Business rules for the P&L module - every threshold lives here, nothing is buried in logic."""
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..core.config import DATA_DIR
 
-# key, label, min %, max % of revenue (from 'Ideal FC Criteria' tab of Case Study 3.xlsx)
+# key, label, min %, max % of revenue (from the 'Ideal FC Criteria' tab of data/sample/pnl/fc_pnl_100_days.xlsx)
 LINE_ITEMS = [
     ("manpower", "Manpower", 25.0, 27.0),
     ("packaging", "Packaging", 5.0, 7.0),
